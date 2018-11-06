@@ -7,22 +7,24 @@ more subtle variety.
 
 Consider the case of exchange/xgrid.F90:
 
-subroutine put_1_to_xgrid_order_1(d_addrs, x_addrs, xmap, isize, jsize, xsize, lsize)
-  integer(LONG_KIND), dimension(:), intent(in) :: d_addrs
-  integer(LONG_KIND), dimension(:), intent(in) :: x_addrs
-  type (xmap_type),              intent(inout) :: xmap
+```Fortran
+   subroutine put_1_to_xgrid_order_1(d_addrs, x_addrs, xmap, isize, jsize, xsize, lsize)
+   integer(LONG_KIND), dimension(:), intent(in) :: d_addrs
+   integer(LONG_KIND), dimension(:), intent(in) :: x_addrs
+   type (xmap_type),              intent(inout) :: xmap
 
-...
+   ...
 
-  real, dimension(isize, jsize)   :: d
-  real, dimension(xsize)          :: x
-  pointer(ptr_d, d)
-  pointer(ptr_x, x)
+   real, dimension(isize, jsize)   :: d
+   real, dimension(xsize)          :: x
+   pointer(ptr_d, d)
+   pointer(ptr_x, x)
 
-...
-     ptr_x = x_addrs(1)
-     ...
-        ptr_d = d_addrs(l) ! "ell not 1"
+   ...
+      ptr_x = x_addrs(1)
+      ...`
+         ptr_d = d_addrs(l)
+```
 
 Here, the interface is actually working with an array of pointers,
 which Fortran does not directly support.  We can either introduce a
@@ -32,23 +34,24 @@ is probably less elegant in the long term but probably represents a
 more minimal change:
 
 
-subroutine put_1_to_xgrid_order_1(d_addrs, x_addrs, xmap, isize, jsize, xsize, lsize)
-  use, intrinsic :: iso_c_binding, only: c_ptr, c_f_pointer
-  type (c_ptr), dimension(:), intent(in) :: d_addrs
-  type (c_ptr), dimension(:), intent(in) :: x_addrs
-  type (xmap_type),              intent(inout) :: xmap
+```fortran
+   subroutine put_1_to_xgrid_order_1(d_addrs, x_addrs, xmap, isize, jsize, xsize, lsize)
+   use, intrinsic :: iso_c_binding, only: c_ptr, c_f_pointer
+   type (c_ptr), dimension(:), intent(in) :: d_addrs
+   type (c_ptr), dimension(:), intent(in) :: x_addrs
+   type (xmap_type),              intent(inout) :: xmap
 
-...
+   ...
 
-  real, pointer, dimension(:,:) :: d
-  real, pointer, dimension(:) :: x
+   real, pointer, dimension(:,:) :: d
+   real, pointer, dimension(:) :: x
 
-...
-     call c_f_pointer(x_addrs(1), x, [xsize])
-     ...
-        call c_f_pointer(d_addrs(l), d, [isize, jsize])
+   ...
+      call c_f_pointer(x_addrs(1), x, [xsize])
+      ...
+         call c_f_pointer(d_addrs(l), d, [isize, jsize])
 
-
+```
 
 
 So, trying to formulate a recipe:
