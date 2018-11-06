@@ -55,3 +55,39 @@ more minimal change:
 
 
 So, trying to formulate a recipe:
+
+* The declaration of the "target" of a Cray pointer must be converted from fixed size to a Fortran pointer of deferred shape.   If the Cray pointer is associated with multiple ranks/types/kinds then multiple Fortran pointers must be used.   If the "target" lower bounds are not 1, then further attention is necessary.  (Hopefully rare.)
+* The Cray pointer association statement is replaced with a Fortran 2003 `c_ptr` declaration for the "address" component of the pointer.  Often this statement can be eliminated, as the "address" component may come from a passed dummy argument as it was in the case above.
+```Fortran
+   real, dimension(N) :: x
+   pointer(p_x, x)
+```
+becomes
+```Fortran
+   real, pointer, dimension(:) :: x
+```
+* The "address" assignment statement is replaced with a call to `c_f_pointer()` with the shape of the original target declaration.
+
+```Fortran
+   p_x = p_other
+```
+becomes
+```Fortran
+   call c_f_pointer(p_x, x, [N]) ! 3rd arg is shape from original target
+```
+* References to LOC() are replaced with references to c_loc.   Note that c_loc has some restrictions on what Fortran entities can be used.   But these restrictions should generally not be an issue with legacy code.  (E.g, polymorphism would throw in a monkey wrench.   But probably would with Cray pointers too.)
+* Arguments to LOC() must either have the TARGET attribute or be Fortran pointers themselves.
+```Fortran
+   real :: y(10)
+   ...
+   p_x  = LOC(y)
+```
+becomes
+```Fortran
+   real, target :: y(10)
+   p_x = c_loc(y)
+```
+
+
+* A consistent naming style is useful.   Since FMS is using ```x_addrs``` we should just preserve those names.  If they want a name that is less misleading, a global replace on "_addrs" ought to be straightforward.
+
