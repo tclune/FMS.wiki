@@ -88,6 +88,14 @@ becomes
    p_x = c_loc(y)
 ```
 
+* When Cray pointers are passed between procedures, they are stored in 64-bit integers.   These arguments should now be Fortran c_ptr's.
+```Fortran
+   integer(LONG_KIND), dimension(:), intent(in) :: d_addrs
+```
+becomes
+```Fortran
+   type (c_ptr), dimension(:), intent(in) :: d_addrs
+```
 
 * A consistent naming style is useful.   Since FMS is using ```x_addrs``` we should just preserve those names.  If they want a name that is less misleading, a global replace on "_addrs" ought to be straightforward.
 
